@@ -1,28 +1,49 @@
 #!/usr/bin/env python3
 """
-01282026_radial_gradient_mz_value_test_v4.py
+radial_gradient_analysis.py
 
-Multi-rosette radial gradient analysis.
+Multi-rosette radial gradient analysis for MALDI mass spectrometry imaging data.
 
-Key changes from v3:
-  - Independent per-rosette r_norm normalization (as in v3, but now central).
-  - Dynamic binning normalised by largest rosette's cell count (max 10 bins)
-    alongside a fixed 5-bin quantile scheme for comparison.
-  - Per-rosette variability plots: thin per-m/z lines + bold mean across m/z.
-  - Full-pool permutation testing: master metrics file provides the complete
-    m/z pool (~200+ features). All columns are merged once at load time so
-    permutation draws are fast (no per-draw I/O).
-  - Fixed-vs-Dynamic binning 2-D heatmap comparison (per rosette).
-  - Per-rosette slope-by-mz bar plots.
+This script quantifies radial metabolite/lipid gradients in neural rosette structures by:
+  - Computing radial distance from lumen for each cell
+  - Binning cells into radial shells (fixed quantile or dynamic)
+  - Calculating fold-change profiles relative to lumen
+  - Statistical testing via Spearman correlation and permutation analysis
 
-Usage example:
-  python 01282026_radial_gradient_mz_value_test_v4.py \\
-    --input  "multiple_rosette_single_ROI_testing_data/merged_multi_rosette_data_v2.csv" \\
-    --master "multiple_rosette_single_ROI_testing_data/metrics region 1 ALL.csv" \\
-    --outdir "Analysis_Results_v4" \\
-    --good_mz "mz 914.741, mz 885.724, mz 887.946, mz 888.74, mz 890.733, mz 888.146, mz 911.724, mz 912.712, mz 917.739" \\
-    --bad_mz  "mz 401.171, mz 516.232, mz 673.54, mz 687.616, mz 725.541, mz 770.627, mz 780.646, mz 797.668, mz 806.682" \\
-    --n_perm 200
+INPUT DATA REQUIREMENTS:
+------------------------
+1. Merged rosette file (--input):
+   Required columns:
+     - x, y: Spatial coordinates (pixels or microns)
+     - rosette_id: Unique identifier for each rosette
+     - cell_type: Must include "Lumen" cells (or use preprocessing script)
+   Optional columns:
+     - Any "mz *" columns (e.g., "mz 885.724") for metabolite intensities
+
+   Compatible with any cell-level spatial data where:
+     - Cells are grouped into discrete structures (rosettes, organoids, colonies)
+     - Each structure has an identifiable center/lumen region
+     - Metabolite/marker intensities are measured per cell
+
+2. Master metrics file (--master):
+   Required columns:
+     - X, Y (or x, y): Spatial coordinates matching the input file
+     - "mz *" columns: Full panel of m/z features for permutation testing
+
+   This file provides the complete feature pool. Can be:
+     - MALDI imaging export with all detected m/z peaks
+     - Filtered feature list (e.g., no isotopes, specific m/z range)
+
+Usage example (with included example data):
+  python radial_gradient_analysis.py \\
+    --input  "example_data/merged_rosette_data_v1.csv" \\
+    --master "example_data/no_isotopes_400to1100_daTol0p01.csv" \\
+    --outdir "results/" \\
+    --good_mz "mz 917.739, mz 885.724, mz 888.74, mz 911.724" \\
+    --bad_mz "" \\
+    --n_perm 200 \\
+    --normalization log2 \\
+    --n_bins 8
 """
 
 from __future__ import annotations
