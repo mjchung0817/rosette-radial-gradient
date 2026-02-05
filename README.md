@@ -178,6 +178,3 @@ If you use this pipeline, please cite:
 
 > [Citation TBD - Kemp Lab, Georgia Tech]
 
-## License
-
-MIT License - see [LICENSE](LICENSE)
